@@ -1,0 +1,59 @@
+// This is your Prisma schema file
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String?
+  role      String    @default("USER") // USER, ADMIN
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  profile   Profile?
+  
+  // Progress tracking
+  completedLessons Lesson[]
+  xp              Int       @default(0)
+}
+
+model Profile {
+  id        String   @id @default(cuid())
+  bio       String?
+  avatarUrl String?
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  riskProfile String? // LOW, MEDIUM, HIGH
+  interests   String? // JSON string
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  description String
+  content     String
+  duration    Int      // in minutes
+  level       String   // Beginner, Intermediate, Advanced
+  order       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  usersCompleted User[]
+}
+
+model GlossaryItem {
+  id          String   @id @default(cuid())
+  term        String   @unique
+  definition  String
+  category    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
