@@ -2,8 +2,48 @@ import { Navbar } from '@/components/ui/Navbar';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { LessonCard } from '@/components/education/LessonCard';
 import { TrendingUp, Award, BookOpen, Clock } from 'lucide-react';
+import prisma from '@/lib/prisma';
 
-export default function Dashboard() {
+import { auth } from '@/auth';
+import { redirect } from 'next/navigation';
+
+async function getData() {
+  const session = await auth();
+  if (!session?.user?.email) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { email: session.user.email },
+    include: {
+      completedLessons: true,
+    }
+  });
+
+  const lessons = await prisma.lesson.findMany({
+    orderBy: { order: 'asc' }
+  });
+
+  return { user, lessons };
+}
+
+export default async function Dashboard() {
+  const data = await getData();
+
+  if (!data || !data.user) {
+    redirect('/login');
+  }
+  
+  const { user, lessons } = data;
+
+  // Calculate stats
+  const totalXP = user.xp;
+  const completedCount = user.completedLessons.length;
+  const totalLessons = lessons.length;
+  
+  // Hardcoded for now as they aren't in schema yet or need complex calc
+  const learningHours = "12.5h"; 
+  const portfolioValue = "Rp 105.2jt";
+  const portfolioTrend = "+5.2%";
+
   return (
     <div className="min-h-screen bg-[#050505] flex flex-col">
       <Navbar />
@@ -12,7 +52,7 @@ export default function Dashboard() {
         {/* Welcome Section */}
         <div className="mb-10">
           <h1 className="text-3xl font-bold text-white">
-            Selamat Datang, <span className="text-gradient">Trader Muda!</span>
+            Selamat Datang, <span className="text-gradient">{user.name || 'Trader Muda'}!</span>
           </h1>
           <p className="text-gray-400 mt-2">Lanjutkan perjalanan belajarmu hari ini.</p>
         </div>
@@ -21,26 +61,26 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
           <StatCard 
             label="Total XP" 
-            value="2,450" 
+            value={totalXP.toLocaleString()} 
             icon={Award} 
             trend="+150 xp" 
             trendUp={true} 
           />
           <StatCard 
             label="Modul Selesai" 
-            value="4/12" 
+            value={`${completedCount}/${totalLessons}`} 
             icon={BookOpen} 
           />
           <StatCard 
             label="Portfolio Virtual" 
-            value="Rp 105.2jt" 
+            value={portfolioValue} 
             icon={TrendingUp} 
-            trend="+5.2%" 
+            trend={portfolioTrend} 
             trendUp={true} 
           />
           <StatCard 
             label="Jam Belajar" 
-            value="12.5h" 
+            value={learningHours} 
             icon={Clock} 
           />
         </div>
@@ -54,32 +94,40 @@ export default function Dashboard() {
               <button className="text-sm text-emerald-400 hover:text-emerald-300">Lihat Semua</button>
             </div>
             
-            <LessonCard 
-              title="Pengenalan Pasar Modal"
-              description="Pahami dasar-dasar investasi saham, IHSG, dan cara kerja bursa efek di Indonesia."
-              duration="15 min"
-              level="Beginner"
-              status="completed"
-              href="/lessons/market-intro"
-            />
-            
-            <LessonCard 
-              title="Analisis Fundamental Dasar"
-              description="Cara membaca laporan keuangan sederhana dan menilai kesehatan perusahaan."
-              duration="25 min"
-              level="Beginner"
-              status="unlocked"
-              href="/lessons/fundamental-1"
-            />
-            
-            <LessonCard 
-              title="Candlestick Patterns"
-              description="Mengenal pola-pola candlestick utama untuk memprediksi pergerakan harga jangka pendek."
-              duration="30 min"
-              level="Intermediate"
-              status="locked"
-              href="/lessons/candlestick"
-            />
+            {lessons.map((lesson, index) => {
+              const isCompleted = user.completedLessons.some(cl => cl.id === lesson.id);
+              
+              // Logic: 
+              // - Completed if in completedLessons
+              // - Unlocked if previous lesson is completed OR it's the first lesson
+              // - Locked otherwise
+              let status: 'locked' | 'unlocked' | 'completed' = 'locked';
+              
+              if (isCompleted) {
+                status = 'completed';
+              } else {
+                const prevLesson = index > 0 ? lessons[index - 1] : null;
+                const prevCompleted = prevLesson 
+                  ? user.completedLessons.some(cl => cl.id === prevLesson.id)
+                  : true; // First lesson is always unlocked (if not completed)
+                
+                if (prevCompleted) {
+                  status = 'unlocked';
+                }
+              }
+
+              return (
+                <LessonCard 
+                  key={lesson.id}
+                  title={lesson.title}
+                  description={lesson.description}
+                  duration={`${lesson.duration} min`}
+                  level={lesson.level as "Beginner" | "Intermediate" | "Advanced"}
+                  status={status}
+                  href={`/lessons/${lesson.slug}`}
+                />
+              );
+            })}
           </div>
 
           {/* Sidebar */}

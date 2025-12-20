@@ -1,12 +1,54 @@
+'use client';
+
 import { Terminal, Copy } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
 interface TerminalOutputProps {
   command: string;
-  output: string;
-  loading?: boolean;
 }
 
-export function TerminalOutput({ command, output, loading = false }: TerminalOutputProps) {
+export function TerminalOutput({ command }: TerminalOutputProps) {
+  const [output, setOutput] = useState<string>('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    
+    async function fetchAnalysis() {
+      try {
+        const response = await fetch('/api/ai-advisor', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ command }),
+        });
+        
+        const data = await response.json();
+        
+        if (isMounted) {
+            if (response.ok) {
+                setOutput(data.analysis);
+            } else {
+                setOutput('> Error: Failed to connect to AI Advisor system.');
+            }
+            setLoading(false);
+        }
+      } catch (error) {
+        if (isMounted) {
+            setOutput('> Error: Connection timed out.');
+            setLoading(false);
+        }
+      }
+    }
+
+    fetchAnalysis();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [command]);
+
   return (
     <div className="rounded-xl overflow-hidden bg-[#0c0c0c] border border-white/10 shadow-2xl font-mono text-sm max-w-3xl w-full">
       <div className="flex items-center justify-between px-4 py-2 bg-white/5 border-b border-white/5">

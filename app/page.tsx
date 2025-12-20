@@ -85,7 +85,6 @@ export default function Home() {
               <div className="transform rotate-y-12 transition-transform hover:rotate-0 duration-500">
                 <TerminalOutput 
                   command="analyze BBCA --timeframe=1Y --indicators=RSI,MACD"
-                  output={`> TARGET: PT Bank Central Asia Tbk (BBCA)\n> PERIOD: 1 Year\n\n[ANALYSIS REPORT]\n• Trend: BULLISH (Strong Uptrend detected)\n• RSI (14): 62.5 (Neutral-Bullish)\n• MACD: Positive crossover confirmed\n• Volume: Above average (Accumulation phase)\n\n[AI RECOMMENDATION]\nACTION: BUY\nENTRY: 10,200 - 10,350\nTARGET: 11,500 (+12%)\nSTOP LOSS: 9,800\n\nNote: Strong banking sector performance supports this outlook.`} 
                 />
               </div>
             </div>

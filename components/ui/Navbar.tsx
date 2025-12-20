@@ -1,7 +1,11 @@
 import Link from 'next/link';
 import { BarChart3 } from 'lucide-react';
+import { auth } from '@/auth';
+import { signOutAction } from '@/app/lib/actions';
 
-export function Navbar() {
+export async function Navbar() {
+  const session = await auth();
+
   return (
     <nav className="sticky top-0 z-50 glass-panel border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -25,9 +29,17 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center gap-4">
-            <button className="px-4 py-2 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-full transition-all">
-              Login
-            </button>
+            {!session ? (
+              <Link href="/login" className="px-4 py-2 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-full transition-all">
+                Login
+              </Link>
+            ) : (
+               <form action={signOutAction}>
+                  <button className="px-4 py-2 text-sm font-medium text-white bg-red-500/10 hover:bg-red-500/20 rounded-full transition-all">
+                    Sign Out
+                  </button>
+               </form>
+            )}
             <button className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-500 hover:to-emerald-500 rounded-full transition-all shadow-lg shadow-emerald-900/20">
               Mulai Belajar
             </button>
