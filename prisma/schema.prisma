@@ -104,6 +104,7 @@ model Profile {
   occupation    String?
   monthlyIncome String?
   region        String?
+  numberOfStocks Int?
 }
 
 model Lesson {
