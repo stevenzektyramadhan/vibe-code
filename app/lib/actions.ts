@@ -90,52 +90,45 @@ export async function completeLesson(lessonSlug: string) {
   }
 }
 
-export async function updateProfile(formData: FormData) {
+// Basic types
+interface ProfileUpdateData {
+  age?: number;
+  gender?: string;
+  education?: string;
+  occupation?: string;
+  monthlyIncome?: string;
+  region?: string;
+  numberOfStocks?: number;
+}
+
+export async function updateProfile(data: ProfileUpdateData) {
   try {
     const session = await auth();
     if (!session?.user?.email) {
-      return { error: 'Not authenticated' };
+        return { error: 'Not authenticated' };
     }
 
     const userEmail = session.user.email;
     
-    // Extract data
-    const age = formData.get('age') ? parseInt(formData.get('age') as string) : undefined;
-    const gender = formData.get('gender') as string | undefined;
-    const education = formData.get('education') as string | undefined;
-    const occupation = formData.get('occupation') as string | undefined;
-    const monthlyIncome = formData.get('monthlyIncome') as string | undefined;
-    const region = formData.get('region') as string | undefined;
+    // We try to use userId first if available
+    const userId = session.user.id;
 
-    // Validate (basic)
-    // In a real app, use Zod here.
+    // We can query user to get ID if session.user.id is missing (unlikely with adapter)
+    let finalUserId = userId;
+    if (!finalUserId) {
+        const user = await prisma.user.findUnique({ where: { email: userEmail } });
+        if (!user) return { error: 'User not found' };
+        finalUserId = user.id;
+    }
 
-    // Update Profile
-    // We use upsert to ensure it handles cases where profile doesn't exist yet
     await prisma.profile.upsert({
-      where: { userId: session.user.id }, // Note: Schema has userId as unique on Profile
-      // Ideally we should use the userId relation, let's look up user ID first if needed or use email query if possible.
-      // Schema says: `userId String @unique` and `user User @relation...`.
-      // Upsert requires a unique constraint. `userId` is unique. 
-      // But we only have email easily from session usually, strictly speaking session.user.id SHOULD be there if next-auth is set up right.
-      // Let's assume session.user.id is populated. If not, we find user by email.
-      
+      where: { userId: finalUserId },
       update: {
-        age,
-        gender,
-        education,
-        occupation,
-        monthlyIncome,
-        region,
+        ...data
       },
       create: {
-        user: { connect: { email: userEmail } },
-        age,
-        gender,
-        education,
-        occupation,
-        monthlyIncome,
-        region,
+        userId: finalUserId,
+        ...data
       },
     });
 
@@ -149,10 +142,9 @@ export async function updateProfile(formData: FormData) {
 
 import { mockStockRecommendation } from './ai';
 
-export async function generateRecommendations(formData: FormData) {
-    // 1. Update Profile first
-    const updateResult = await updateProfile(formData);
-    if (updateResult.error) return updateResult;
+export async function generateRecommendations() {
+    // Note: Profile is assumed to be updated via updateProfile BEFORE calling this
+
 
     try {
         const session = await auth();

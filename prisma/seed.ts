@@ -30,7 +30,8 @@ async function main() {
             education: 'Bachelor',
             occupation: 'Software Engineer',
             monthlyIncome: '> 10jt',
-            region: 'Jakarta'
+            region: 'Jakarta',
+            numberOfStocks: 5
         }
       }
     },
